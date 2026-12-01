@@ -1,8 +1,8 @@
-# SingleFile Settings — HFA
+# IcedSingleFile
 
 [SingleFile](https://github.com/gildas-lormeau/SingleFile)（把网页保存为单个自包含 HTML 的浏览器扩展）的配置导出，面向**高保真网页存档**：尽可能原样保留页面的资源与表现，而非追求文件体积最小化。
 
-- **HFA**：本仓库对这份配置的代号，与提交历史中反复出现的「高保真」语义一致。
+- **HFA**：这份配置的代号（仓库名 `IcedSingleFile` 只用于公开托管），与提交历史中反复出现的「高保真」语义一致。
 - 仓库只维护一个文件：`singlefile-settings-HFA.json`，所有调整通过 git 提交留痕。
 
 > 配置体检与键分类口径见 [docs/config-audit.md](docs/config-audit.md)。
