@@ -1,11 +1,11 @@
 # HFA 配置审计报告
 
 - 审计对象：`singlefile-settings-HFA.json`
-- 适用版本：SingleFile 1.43.0（配置基线为 2026-09-04 由用户重新导出的 1.24.0 快照）
-- 审计基准：commit `8f880ef`（151 键，本次同步前）
-- 最近审计：2026-12-01（1.39.0 ~ 1.43.0 上游核对）；此前各版核对见「结论摘要 › 版本核对表」与「附录 A」
-- 当前状态：158 键，与上游 `v1.43.0` 的 `DEFAULT_CONFIG` **键集完全一致**（无缺失、无多余，键序按码位升序）；1.39.0 ~ 1.40.0 配置面零变化；1.41.0 新增 `archiveDedupPages` / `archiveTableOfContents` / `archiveMarkUnarchivedLinks` / `archivePageTransitions` / `linkBlockedImages`（151 → 156 键，均取上游默认）；1.41.1 配置面零变化；1.42.0 新增 `applyPrintStylesheets`（156 → 157 键，取默认 `false`）；1.43.0 新增 `buttonSaveSelection`（157 → 158 键，取默认 `false`）；关键值调整：`imageQuality = 1`、`networkTimeout = 0`、`passReferrerOnError = true`、`loadDeferredContentMinZoomFactor = 0.5`、`loadDeferredContentMaxIdleTime = 20000`、`filenameTemplate` 前缀 `[HFA][SF1.43.0]`，均见「三、发现与处置」
-- 方法：静态审计 + 与 1.24.0 真实导出的键级 diff + 与上游 `v1.43.0` 源码 `src/core/bg/config.js` 的 `DEFAULT_CONFIG`（158 键）键级比对（`v1.38.0` ~ `v1.43.0` 逐次 diff：1.39.0 / 1.40.0 的 `config.js` 与 1.38.0 逐字节相同、SHA-256 `18DD523D…`；1.41.0 新增 5 键、SHA-256 `F3D1806F…`；1.41.1 与 1.41.0 逐字节相同；1.42.0 新增 `applyPrintStylesheets`、SHA-256 `45EFF7BF…`；1.43.0 新增 `buttonSaveSelection`、SHA-256 `3B54739F…`），并以脚本复现扩展 `upgrade()` 的迁移逻辑、解析常量（`filename-replacement.js`、`compression-constants.js`）后做全量值比对；另对 core 1.14.1 ~ 1.18.1 改动逐条核对可达性 —— JSON 结构、内部一致性、字段语义归类。源码无法确证的语义仍标注为推断
+- 适用版本：SingleFile 1.45.0（配置基线为 2026-09-04 由用户重新导出的 1.24.0 快照）
+- 审计基准：commit `ceac817`（158 键，本次同步前）
+- 最近审计：2026-12-09（1.44.0 ~ 1.45.0 上游核对）；此前各版核对见「结论摘要 › 版本核对表」与「附录 A」
+- 当前状态：158 键，与上游 `v1.45.0` 的 `DEFAULT_CONFIG` **键集完全一致**（无缺失、无多余，键序按码位升序）；1.44.0 / 1.44.1 / 1.45.0 配置面零变化；1.44.0 新增 `{singlefile-name}` / `{singlefile-version}` / `{singlefile-url}` 三个模板变量（core 1.21.0），HFA 采用 `{singlefile-version}` 替代静态版本标记；关键值调整：`imageQuality = 1`、`networkTimeout = 0`、`passReferrerOnError = true`、`loadDeferredContentMinZoomFactor = 0.5`、`loadDeferredContentMaxIdleTime = 20000`、`filenameTemplate` 前缀 `[HFA][SF{singlefile-version}]`，均见「三、发现与处置」
+- 方法：静态审计 + 与 1.24.0 真实导出的键级 diff + 与上游 `v1.45.0` 源码 `src/core/bg/config.js` 的 `DEFAULT_CONFIG`（158 键）键级比对（`v1.43.0` ~ `v1.45.0` 四版 `config.js` 逐字节相同、SHA-256 均为 `3B54739F…`），并以脚本复现扩展 `upgrade()` 的迁移逻辑、解析常量（`filename-replacement.js`、`compression-constants.js`）后做全量值比对；另对 core 1.18.1 ~ 1.24.2 改动逐条核对可达性 —— JSON 结构、内部一致性、字段语义归类。源码无法确证的语义仍标注为推断
 
 ## 结论摘要
 
@@ -28,7 +28,10 @@
 - **1.41.0 换键 +5（151 → 156 键）**：新增 `archiveDedupPages = false`（多页归档共用文件只存一次，默认保留重复）、`archiveTableOfContents = true`（多页归档加目录）、`archiveMarkUnarchivedLinks = false`（标记未归档页面链接，默认不改页面）、`archivePageTransitions = "auto"`（多页归档翻页效果，默认跟随页面）、`linkBlockedImages = false`（被屏蔽图片保留原地址；HFA 不屏蔽图片，不可达）。五键均取上游默认，单页保存行为不变（见「三、发现与处置」13）。内置 core 1.15.0 → 1.16.0。
 - **1.41.1 配置面零变化**：`config.js` 与 1.41.0 逐字节相同（SHA-256 `F3D1806F…`）；修 Chromium 下 Ctrl+Shift+Y 焦点在输入框时只保存文本框的回归，core 仍为 1.16.0。
 - **1.42.0 换键 +1（156 → 157 键）**：新增 `applyPrintStylesheets = false`（应用打印样式表保存打印版式，默认关闭）；HFA 取默认，继续保存屏幕版式。内置 core 1.17.1。
-- **1.43.0 换键 +1（157 → 158 键）**：新增 `buttonSaveSelection = false`（有选区时点击按钮只保存选区，默认关闭）；HFA 取默认。同版修复「保存日期不含日期」时 ZIP 条目时间确定化、页面矩形回归等，core 1.18.1。**本轮另将文件名版本标记升至 `[SF1.43.0]`**。
+- **1.43.0 换键 +1（157 → 158 键）**：新增 `buttonSaveSelection = false`（有选区时点击按钮只保存选区，默认关闭）；HFA 取默认。同版修复「保存日期不含日期」时 ZIP 条目时间确定化、页面矩形回归等，core 1.18.1。该轮曾将文件名版本标记升至 `[SF1.43.0]`（静态标记，现已改为自动填充，见「三、发现与处置」12）。
+- **1.44.0 配置面零变化**：`src/core/bg/config.js` 与 1.43.0 逐字节相同（SHA-256 均为 `3B54739F…`，33213 字节）；新增 `{singlefile-name}` / `{singlefile-version}` / `{singlefile-url}` 三个模板变量（core 1.21.0），HFA 借此把文件名里的静态 `[SF<版本>]` 改为自动读取 `manifest.version`。同版 core 升至 1.22.0，带来失败图片保留占位、`srcset` 失败候选移除、XHTML 命名空间前缀等保真修复（见「附录 B」）。
+- **1.44.1 配置面零变化**：`config.js` 与 1.44.0 逐字节相同；扩展侧移除 Firefox 的 `contextualIdentities` 权限（避免每次启动重开 Container Tabs），仅影响多账号容器列表的显示方式，core 仍为 1.22.0。
+- **1.45.0 配置面零变化**：`config.js` 与 1.44.0 / 1.44.1 逐字节相同（SHA-256 `3B54739F…`）；新增阿拉伯语 RTL 界面，模板解析对 `|` / `>` / `%` / `{` 等标点更宽容、新增 `\\[` / `\\]` 转义与凭据过滤，并修复 `{page-title}` 等页面变量的 HTML 实体解码、日期变量、输入框与 infobar 文案；core 1.24.2。HFA 模板经 `template-formatter.js` 实测输出不变（`[HFA][SF1.45.0] 标题 (2026-12-09 08：00：00.000).u.zip.html`），**键集与其余键值不变**。
 - **版本核对表**（「配置面」指 `DEFAULT_CONFIG` 键集 / 默认值 / 改名表 / `upgrade()` 迁移是否变化；「无」表示该版只升级内置 core，**版本同步本身不需要改键**）：
 
 | 版本 | 发布 | 内置 core | 配置面 | 结论 |
@@ -65,6 +68,9 @@
 | 1.41.1 | 2026-11-26 | 1.16.0 | 无 | `config.js` 与 1.41.0 逐字节相同；快捷键保存整页回归修复 |
 | 1.42.0 | 2026-11-27 | 1.16.0 → 1.17.1 | +1 键 | `applyPrintStylesheets = false`，156 → 157 |
 | 1.43.0 | 2026-11-28 | 1.17.1 → 1.18.1 | +1 键 | `buttonSaveSelection = false`，157 → 158；ZIP 时间戳确定化 |
+| 1.44.0 | 2026-12-02 | 1.18.1 → 1.22.0 | 无 | 新增 `{singlefile-name}` / `{singlefile-version}` / `{singlefile-url}` 模板变量；失败图片占位、`srcset` 候选、XHTML 命名空间修复 |
+| 1.44.1 | 2026-12-03 | 1.22.0 | 无 | 移除 Firefox `contextualIdentities` 权限 |
+| 1.45.0 | 2026-12-08 | 1.22.0 → 1.24.2 | 无 | 模板标点 / 转义健壮性、页面变量实体解码、日期与 infobar 修复 |
 
 > 逐版 core 改动中在 HFA 已启用路径上生效的部分汇总于「附录 B」；完整提交清单见对应 git 提交信息与上游发布说明。
 
@@ -75,9 +81,9 @@
 - 顶层：`maxParallelWorkers = 12`、`processInForeground = false`
 - 键类型分布：布尔 104（true 29 / false 75）、字符串 34（空 23 / 非空 11）、数字 14、数组 4、嵌套对象 1（`acceptHeaders`）、null 1（`customShortcut`）
 - 键序：与导出格式一致，按码位升序排列（已校验）
-- 键集演进：143 键（1.24.3）→ 1.26.0 合入改名与新增到 148 键；1.27.0 换键 2 处、数量不变；1.29.0 换键 2 处（+`customStylesheet`、−`blockAlternativeImages`）、数量不变；1.32.0 新增 `removeUnusedGlyphs` → 149 键；1.34.0 新增 `embeddedScript` → 150 键；1.36.0 新增 `loadDeferredContentKeepEmulatedScreenSize` → 151 键；1.26.1 ~ 1.26.5 与 1.28.0 ~ 1.28.1、1.30.0 ~ 1.31.5、1.33.0、1.35.0、1.37.0、1.38.0、1.39.0、1.40.0、1.41.1 配置面零变化；1.41.0 新增 5 键 → 156 键；1.42.0 新增 `applyPrintStylesheets` → 157 键；1.43.0 新增 `buttonSaveSelection` → 158 键。键值丢失 0。
-- 当前刻意调整的关键值（详见「三」）：`compressContent` / `selfExtractingArchive` / `extractDataFromPage = true`（自解压归档）；`networkTimeout = 0`、`passReferrerOnError = true`（抓取完整度）；`loadDeferredContentMinZoomFactor = 0.5`、`loadDeferredContentMaxIdleTime = 20000`（懒加载抓全）；`imageQuality = 1`（将来启用缩放时的保真上限）；`filenameTemplate` 带 `[SF1.43.0]` 版本标记（见「三、发现与处置」12）
-- 新增键取上游默认：`embeddedScript = ""`、`loadDeferredContentKeepEmulatedScreenSize = false`、`archiveDedupPages = false`、`archiveTableOfContents = true`、`archiveMarkUnarchivedLinks = false`、`archivePageTransitions = "auto"`、`linkBlockedImages = false`、`applyPrintStylesheets = false`、`buttonSaveSelection = false`；`acceptHeaders.image` 随上游改为以 `image/jxl` 开头。均不改变当前单页保存行为（见「三、发现与处置」10、11、13）
+- 键集演进：143 键（1.24.3）→ 1.26.0 合入改名与新增到 148 键；1.27.0 换键 2 处、数量不变；1.29.0 换键 2 处（+`customStylesheet`、−`blockAlternativeImages`）、数量不变；1.32.0 新增 `removeUnusedGlyphs` → 149 键；1.34.0 新增 `embeddedScript` → 150 键；1.36.0 新增 `loadDeferredContentKeepEmulatedScreenSize` → 151 键；1.26.1 ~ 1.26.5 与 1.28.0 ~ 1.28.1、1.30.0 ~ 1.31.5、1.33.0、1.35.0、1.37.0、1.38.0、1.39.0、1.40.0、1.41.1 配置面零变化；1.41.0 新增 5 键 → 156 键；1.42.0 新增 `applyPrintStylesheets` → 157 键；1.43.0 新增 `buttonSaveSelection` → 158 键；1.44.0 ~ 1.45.0 配置面零变化（仍 158 键）。键值丢失 0。
+- 当前刻意调整的关键值（详见「三」）：`compressContent` / `selfExtractingArchive` / `extractDataFromPage = true`（自解压归档）；`networkTimeout = 0`、`passReferrerOnError = true`（抓取完整度）；`loadDeferredContentMinZoomFactor = 0.5`、`loadDeferredContentMaxIdleTime = 20000`（懒加载抓全）；`imageQuality = 1`（将来启用缩放时的保真上限）；`filenameTemplate` 带 `[SF{singlefile-version}]` 自动版本标记（见「三、发现与处置」12）
+- 新增键取上游默认：`embeddedScript = ""`、`loadDeferredContentKeepEmulatedScreenSize = false`、`archiveDedupPages = false`、`archiveTableOfContents = true`、`archiveMarkUnarchivedLinks = false`、`archivePageTransitions = "auto"`、`linkBlockedImages = false`、`applyPrintStylesheets = false`、`buttonSaveSelection = false`；`acceptHeaders.image` 随上游改为以 `image/jxl` 开头。均不改变当前单页保存行为（见「三、发现与处置」10、11、13）；1.44.0 / 1.44.1 / 1.45.0 无新增配置键
 
 ## 二、键分类
 
@@ -187,28 +193,33 @@
     迁移：`upgrade()` 无专门分支，靠 `DEFAULT_CONFIG` 回填新键；`acceptHeaders` 是对象值，旧 profile 中已有该对象，`upgrade()` 的 `profile[key] === undefined` 判断不会替换，故**旧配置不会自动获得 JXL 头**，需要手工改（本文件已改）。这一点与新增标量键不同，升级后重新导出时要留意。
     验证：1.36.0 的 `config.js` 与 1.35.0 的 diff 为「+1 键、image 默认值 1 行」；1.37.0 与 1.36.0 逐字节相同（SHA-256 均为 `18DD523D…`）。加键后 151 键与上游 `v1.38.0` 键集一致，偏离默认值仍为 28 项（新增键取默认、image 头取新默认），无新增差异。
 
-12. **文件名加入 SingleFile 版本标记（2026-11-16 加入，2026-12-01 升至 `[SF1.43.0]`，改 1 键）**
+12. **文件名 SingleFile 版本标记：从静态改为自动填充（2026-11-16 加入，2026-12-09 改用 `{singlefile-version}`，改 1 键）**
     需求：保存时能从文件名直接看出用的是哪个 SingleFile 版本。
-    核对：`v1.43.0` 的模板变量表（`lib/single-file.js` 中 `filenameTemplate` 的 getter 映射，与 `src/ui/pages/help.html` 的 Template variables 一节一致）**没有扩展版本变量**；`{profile-name}` 只取 profile 名，`{options-json}` / `{options-text}` 只含配置键值，均不含 `manifest.version`。
-    处置：`filenameTemplate` 改为 `[HFA][SF1.43.0] %if-empty<{page-title}|No title> ({date-iso} {time-iso}).{filename-extension}`。键集不变（仍 158 键），偏离默认值仍为 28 项（`filenameTemplate` 原本就在这 28 项内）。
-    限制：`[SF1.43.0]` 是静态文本，扩展保存时不会替换；升级扩展后必须同步改标记，否则文件名会显示旧版本。若需自动读取，只能等上游新增模板变量。
-    验证：`[` / `]` / `.` 不在 `filenameReplacedCharacters`（只含 `~ + ? % * : | " < > \` 与控制字符），不会被替换成 `_`；模板先求值、后做字符替换，方括号语法安全。示例：`[HFA][SF1.43.0] Example (2026-12-01 15：42：08.517).u.zip.html`。
+    背景：1.43.0 及以前没有扩展版本变量（`{profile-name}` 只取 profile 名，`{options-json}` / `{options-text}` 只含配置键值），只能在模板里写静态 `[SF<版本>]`，升级扩展后必须手工同步，容易滞后 —— 上一轮把 README / 审计文档升到 1.43.0 时，JSON 里的标记实际仍停在 `[SF1.38.0]`，就是这种漂移。
+    上游变化：1.44.0（core 1.21.0）新增 `{singlefile-name}` / `{singlefile-version}` / `{singlefile-url}`，可在文件名模板和 infobar 模板中使用。`modules/template-formatter.js` 中 `{singlefile-version}` 的 getter 读取 `options.applicationVersion`；扩展在 `src/core/content/content.js`、`src/core/bg/autosave.js` 和批注编辑器保存路径中都把 `browser.runtime.getManifest().version` 传入，因此保存时拿到的是**实际运行中的扩展版本**。
+    处置：`filenameTemplate` 改为 `[HFA][SF{singlefile-version}] %if-empty<{page-title}|No title> ({date-iso} {time-iso}).{filename-extension}`。键集不变（仍 158 键），偏离默认值仍为 28 项（`filenameTemplate` 原本就在这 28 项内）。
+    验证（core `1.24.2` 的 `template-formatter.js` 实测）：标题 `测试 标题` → `[HFA][SF1.45.0] 测试 标题 (2026-12-09 08：00：00.000).u.zip.html`；空标题 → `[HFA][SF1.45.0] No title (2026-12-09 08：00：00.000).u.zip.html`。`[` / `]` / `.` 不在 `filenameReplacedCharacters`（只含 `~ + ? % * : | " < > \` 与控制字符），不会被替换成 `_`；模板先求值、后做字符替换。1.45.0 的模板解析器把 `[` 后跟非数字视为普通文本，`[SF...]` 不会被当作长度限制。兼容性：低于 1.44.0 的扩展不认识该变量，会解析为空，得到 `[SF]`，不会导致保存失败。
 
 13. **1.41.0 ~ 1.43.0 新增键（2026-12-01，换键 7 处，151 → 158 键）**
     1.41.0 新增 5 键，均为多页归档 / 屏蔽图片相关，取上游默认：`archiveDedupPages = false`、`archiveTableOfContents = true`、`archiveMarkUnarchivedLinks = false`、`archivePageTransitions = "auto"`、`linkBlockedImages = false`。1.42.0 新增 `applyPrintStylesheets = false`；1.43.0 新增 `buttonSaveSelection = false`。7 键均不改变 HFA 的单页保存行为。
     迁移：`upgrade()` 未为新键加专门分支，按 `DEFAULT_CONFIG` 回填；本文件手补只为维持全量导出。
     验证：`v1.41.0` 的 `config.js` 与 1.40.0 的 diff 为 +5 键（SHA-256 `F3D1806F…`），`v1.42.0` +1 键（`45EFF7BF…`），`v1.43.0` +1 键（`3B54739F…`）；加键后 158 键与上游 `v1.43.0` 键集完全一致，无缺失、无多余。
 
+14. **1.44.0 ~ 1.45.0 配置面零变化（2026-12-09，无键变更）**
+    三版 `src/core/bg/config.js` 与 1.43.0 逐字节相同（SHA-256 均为 `3B54739F…`，33213 字节）：`DEFAULT_CONFIG` 键集 / 默认值、`DEPRECATED_OPTION_NAMES` 改名表、`upgrade()` 迁移逻辑全部不变，没有改名 / 删除 / 新增键。1.44.0 与 1.44.1 内置 core 1.22.0，1.45.0 内置 core 1.24.2。
+    本脚本复算：上游 158 键、本文件 158 键，无缺失 / 多余；偏离默认值仍为 28 项（与 1.43.0 相同），其中 `acceptHeaders` 仅对象键序不同、内容逐字一致。配置面唯一变更是 HFA 主动把 `filenameTemplate` 的静态版本标记换成 `{singlefile-version}`（见「三、发现与处置」12）。
+    core / 扩展侧与本配置相关的收益：失败图片保留占位、失败 `srcset` 候选移除、XHTML 命名空间前缀修复、Firefox 大图 ZIP 卡顿修复、模板标点 / 转义更稳健、`{page-title}` 实体解码修复；逐条可达性见「附录 B」。
+
 ## 四、跟进建议
 
-1. README 已记录适用版本（2026-12-01 更新为 SingleFile 1.43.0）；文件名模板同步带 `[SF1.43.0]`，升级时记得一起改（见「三、发现与处置」12）。
+1. README 已记录适用版本（2026-12-09 更新为 SingleFile 1.45.0）；文件名模板改用 `{singlefile-version}` 自动读取扩展版本，升级时不再需要手工改标记（见「三、发现与处置」12）。
 2. README 已固化「刻意设置的键」清单，与导出默认值区分（见「高保真策略要点」）。
-3. SingleFile 升级后重新导出配置时，先与旧文件 diff，再合入新键 / 迁移项；注意**改名 / 删除 / 新增**三类变更，并对关键键确认可达性（见「三、发现与处置」4）。历次核对已覆盖 1.24.0 ~ 1.43.0。
-4. 建议将**扩展本体**升级至 1.43.0（2026-11-28 发布）：1.39.0 ~ 1.43.0 配置面只新增 7 键，HFA 均取默认；内置 core 1.14.1 → 1.18.1。与 HFA 相关的变化：多页归档在 1.39.0 引入、1.41.0 补齐配置键（HFA 不用多标签归档）；1.42.0 的打印样式默认关闭；1.43.0 的「存选区」默认关闭、ZIP 时间戳确定化仅在关闭保存日期时生效（HFA 保留日期）。升级后建议做一张回归快照（含 `<picture srcset>`、响应式断点、长文 / 大 data URL、含 SVG sprite / 外链 `<use>` 的页面、内层滚动容器页面）确认变体保留、解压正常、文件名干净。Chrome Web Store 版本可能滞后，以实际可升级版本为准；1.34.0 起若打开本地存档看不到 infobar，需在扩展详情页开启「允许访问文件网址」（Firefox 153+ 需允许访问本地文件）。
+3. SingleFile 升级后重新导出配置时，先与旧文件 diff，再合入新键 / 迁移项；注意**改名 / 删除 / 新增**三类变更，并对关键键确认可达性（见「三、发现与处置」4）。历次核对已覆盖 1.24.0 ~ 1.45.0。
+4. 建议将**扩展本体**升级至 1.45.0（2026-12-08 发布）：1.44.0 ~ 1.45.0 配置面零变化，内置 core 1.18.1 → 1.24.2。与 HFA 相关的变化：1.44.0 新增 `{singlefile-version}` 等三个模板变量（本配置已采用版本变量）、失败图片保留版面、`srcset` 失败候选移除、XHTML 命名空间前缀修复、Firefox 大图 ZIP 卡顿修复；1.44.1 移除 Firefox `contextualIdentities` 权限；1.45.0 模板标点 / 转义更稳健、`{page-title}` 等页面变量实体解码修复、日期与 infobar 修复、阿拉伯语 RTL 界面。升级后建议做一张回归快照（含 `<picture srcset>`、响应式断点、长文 / 大 data URL、含 SVG sprite / 外链 `<use>` 的页面、内层滚动容器页面、含破图 / 404 图片的页面）确认变体保留、破图占位、解压正常、文件名干净。Chrome Web Store 版本可能滞后，以实际可升级版本为准；1.34.0 起若打开本地存档看不到 infobar，需在扩展详情页开启「允许访问文件网址」（Firefox 153+ 需允许访问本地文件）。
 5. `loadDeferredContentMinZoomFactor`（1.25.0 新增，选项页暂无控件）：加载延迟内容时的页面缩放下限，有效区间 (0, 1]；已于 2026-09-23 设为 `0.5`（见「三、发现与处置」2）。1.36.0 新增的 `loadDeferredContentKeepEmulatedScreenSize` 默认 `false`，按站点评估后再开（见「三、发现与处置」11）。
 6. **保存格式 = 自解压 ZIP (universal)**：`compressContent` / `selfExtractingArchive` / `extractDataFromPage` 均为 `true`。`compressContent` 是格式总开关，改它等于换格式（`false` = 纯自包含 HTML，资源内联为 `data:` URI）；要临时换格式用选项页顶部「格式」下拉（HTML / ZIP / 自解压 ZIP / 自解压 ZIP universal），它会按下拉重写这三个键，手工只改 `selfExtractingArchive` 不生效（见「三、发现与处置」1）。
 
-## 五、键语义补充（2026-09-23：待确证清单已清空；2026-09-28：补录 1.27.0 新增键；2026-10-14：补录 1.29.0 换键；2026-10-30：补录 1.32.0 新增键；2026-11-14：补录 1.34.0 / 1.36.0 新增键与 image 默认值；2026-12-01：补录 1.41.0 ~ 1.43.0 新增键）
+## 五、键语义补充（2026-09-23：待确证清单已清空；2026-09-28：补录 1.27.0 新增键；2026-10-14：补录 1.29.0 换键；2026-10-30：补录 1.32.0 新增键；2026-11-14：补录 1.34.0 / 1.36.0 新增键与 image 默认值；2026-12-01：补录 1.41.0 ~ 1.43.0 新增键；2026-12-09：补录 1.44.0 模板变量与 1.45.0 模板变化）
 
 上一版挂起的 4 个键已逐一到 `v1.26.4` 源码确证语义（1.26.5 的 `src/core/bg/config.js` 与 1.26.4 逐字节相同，语义与结论不变），清单清空。这 4 键在本配置**均为 `false`**，均未启用，不影响现有行为：
 
@@ -244,7 +255,7 @@
 1.37.0 配置面（2026-11-14 补录，在 `v1.37.0` 源码与 core `1.12.0` 源码确证）：
 
 - `%switch<value|case1|result1|...|default>`：文件名模板函数，按值匹配返回对应结果；HFA 模板未使用，不可达。
-- `removeLinkQueryStrings` / `selectedElementsSelector`：core 1.12.0 / 1.11.0 新增选项，但扩展 v1.43.0 的 `DEFAULT_CONFIG` 未包含它们，HFA 不可达。若后续扩展暴露，`removeLinkQueryStrings` 会改写保存页里的链接（与「原样存档」冲突），默认应保持关闭；`selectedElementsSelector` 面向 CLI / 无选区调用，HFA 不用。
+- `removeLinkQueryStrings` / `selectedElementsSelector`：core 1.12.0 / 1.11.0 新增选项，但扩展 v1.45.0 的 `DEFAULT_CONFIG` 未包含它们，HFA 不可达。若后续扩展暴露，`removeLinkQueryStrings` 会改写保存页里的链接（与「原样存档」冲突），默认应保持关闭；`selectedElementsSelector` 面向 CLI / 无选区调用，HFA 不用。
 
 1.41.0 ~ 1.43.0 新增键（2026-12-01 补录，在 `v1.43.0` 源码确证）：
 
@@ -252,6 +263,13 @@
 - `linkBlockedImages = false`（1.41.0 新增）：屏蔽图片时保留原始地址而不移除，存档不再自包含；HFA `blockImages = false`，不可达。
 - `applyPrintStylesheets = false`（1.42.0 新增）：应用打印样式表保存打印版式；HFA 取默认，继续保存屏幕版式。
 - `buttonSaveSelection = false`（1.43.0 新增）：有选区时点击按钮只保存选区；HFA 取默认，按钮保存整页。
+
+1.44.0 / 1.45.0 模板变量与模板变化（2026-12-09 补录，在 `v1.45.0` 源码与 core `1.24.2` 源码确证）：
+
+- `{singlefile-name}` / `{singlefile-version}` / `{singlefile-url}`（1.44.0 新增，core 1.21.0）：分别给出保存页面的应用名（`SingleFile`）、扩展版本（如 `1.45.0`）与官网地址（`https://www.getsinglefile.com`）。`modules/template-formatter.js` 中版本 getter 读取 `options.applicationVersion`；扩展在 `src/core/content/content.js`、`src/core/bg/autosave.js` 与 `src/ui/bg/ui-editor.js` 中把 `browser.runtime.getManifest().version` 传入。HFA 只在文件名模板中使用 `{singlefile-version}`，见「三、发现与处置」12。
+- 模板解析健壮性（1.45.0）：函数外的 `|` / `>`、非函数 / 变量起始的 `%` / `{` 现在按普通文本处理；`\[` / `\]` 等反斜杠转义补齐；格式不完整的函数或变量原样输出，不再让保存失败。HFA 模板仍使用 `%if-empty<{page-title}|No title>`，实测输出不变。
+- `{options-json}` / `{options-text}` / `%option-value`（1.45.0）：会过滤名称以 `password` / `token` / `secret` / `key` 结尾的凭据；HFA 未使用这些变量，不受影响。
+- `{page-title}` 等页面变量（1.45.0）：二次解码 HTML 字符引用（`&amp;` 等），标题被站点双重转义时文件名不再残留实体；HFA 使用 `{page-title}`，**可达**（纯改进）。
 
 已由上游源码确证、不在此列的键：`maxAppendedDataLength`、`loadDeferredContentMinZoomFactor`、`readMaffMetadata`，以及 `compressContent` / `selfExtractingArchive` / `extractDataFromPage` / `preventAppendedData` / `disableCompression`（保存格式与归档路径语义）、`groupDuplicateImages` + `maxSizeDuplicateImages`（内联路径的去重门控与体积上限）。后续新增键再按同一流程补录。
 
@@ -271,6 +289,8 @@
 **1.34.0 ~ 1.38.0 迁移（2026-11-17 核对）**：`DEPRECATED_OPTION_NAMES` 无变化；`upgrade()` 未为新键加专门分支，按 `DEFAULT_CONFIG` 回填 —— 旧 149 键文件导入 1.34+ 会自动补 `embeddedScript = ""` 与 `loadDeferredContentKeepEmulatedScreenSize = false`（本文件手补只为维持全量导出）。注意 `acceptHeaders` 是对象值，旧 profile 中该对象已存在，`upgrade()` 的 `profile[key] === undefined` 判断不会替换它，所以 **image 头的 `image/jxl` 需要手工改**；1.35.0 在 `getRule()` / `getRules()` / `getProfileNames()` 等读取入口前等待 `pendingUpgradePromise`，修的是升级未完成时读到旧配置的启动竞态；1.37.0 无迁移逻辑；1.38.0 的 `config.js` 与 1.37.0 逐字节相同，无新增迁移逻辑。
 
 **1.39.0 ~ 1.43.0 迁移（2026-12-01 核对）**：`DEPRECATED_OPTION_NAMES` 无变化；`upgrade()` 未为新键加专门分支，按 `DEFAULT_CONFIG` 回填 —— 旧 151 键文件导入 1.41.0+ 自动补 5 个归档 / 屏蔽图片键，导入 1.42.0+ 补 `applyPrintStylesheets = false`，导入 1.43.0+ 补 `buttonSaveSelection = false`（本文件手补只为维持全量导出）。1.39.0 ~ 1.40.0 无配置面变化。
+
+**1.44.0 ~ 1.45.0 迁移（2026-12-09 核对）**：`DEPRECATED_OPTION_NAMES` 与 `upgrade()` 均未变化；三版 `config.js` 与 1.43.0 逐字节相同，无新增 / 删除 / 改名键，也没有需要回填的 `DEFAULT_CONFIG` 键。`{singlefile-version}` 是模板变量而非配置键，不需要迁移；但低于 1.44.0 的扩展会把它解析为空（`[SF]`），升级扩展后重新导入本文件即可。
 
 ## 附录 B：core 侧在 HFA 已启用路径上生效的行为变化（新增键另见「三」「五」）
 
@@ -310,9 +330,19 @@
 - **1.9.1**：（1）`groupDuplicateStylesheets` 也替换首次出现的重复内联样式表 —— 本配置 `false`，**不可达**；（2）`removeUnusedGlyphs` 保留 `X` / `x` 轮廓，修 macOS 非 Retina 屏上小字偏下偏淡 —— 本配置 `false`，**不可达**；（3）HTML 序列化器把处理指令写成 `<?target data?>`、CDATA 写成文本（此前输出 `undefined`）—— **可达**（页面含处理指令 / CDATA 时保真）；（4）按字符计数的文件名截断不再切在 BMP 外字符中间 —— 本配置按字节计数（`filenameMaxLengthUnit = "bytes"`），**不可达**。
 - **1.10.0**：（1）新增 `loadDeferredContentKeepEmulatedScreenSize`（见「三、发现与处置」11）—— 本配置 `false`，**不可达**；（2）CSS `url()` / `<img src>` 引用的 SVG sprite 片段单独切出保存（此前整张 sprite 存进去，显示为图标网格）—— **可达**；（3）保存帧的 `sandbox` 去掉 Safari 拒绝的 `allow-presentation` 与重复的 `allow-popups` —— **可达**（本配置 `removeFrames = false`）；（4）切出的 sprite 片段 `xmlns` 声明在 XMLNS 命名空间 —— **可达**。
 - **1.10.1**：保存选区时，选中内容之前的元素用 `visibility: hidden` + 空盒隐藏而不是 `display: none`，修 CSS Grid `auto` 行页面保存选区后只剩背景色 —— HFA 默认整页保存；仅在手动「保存选区」时**可达**。
-- **1.11.0**：新增 `selectedElementsSelector`（无选区时按 CSS 选择器保存）—— 扩展 v1.43.0 仍未把它放进 `DEFAULT_CONFIG`，**不可达**。
-- **1.12.0**：（1）新增 `removeLinkQueryStrings` —— 扩展 v1.43.0 仍未暴露，**不可达**；（2）新增 `%switch` 模板函数 —— HFA 模板未使用，**不可用**；（3）`loadDeferredContentKeepZoomLevel` 下虚拟列表按缩放后尺寸测量、保存高度错误的修复 —— 本配置 `false`，**不可达**；（4）注记（notes）运行时改由 core 构建、注记交互修复 —— HFA 不使用注记，**不可达**；（5）`removeAlternativeFonts` 的字体 `src` 解析缓存 —— 本配置 `false`，**不可达**。
+- **1.11.0**：新增 `selectedElementsSelector`（无选区时按 CSS 选择器保存）—— 扩展 v1.45.0 仍未把它放进 `DEFAULT_CONFIG`，**不可达**。
+- **1.12.0**：（1）新增 `removeLinkQueryStrings` —— 扩展 v1.45.0 仍未暴露，**不可达**；（2）新增 `%switch` 模板函数 —— HFA 模板未使用，**不可用**；（3）`loadDeferredContentKeepZoomLevel` 下虚拟列表按缩放后尺寸测量、保存高度错误的修复 —— 本配置 `false`，**不可达**；（4）注记（notes）运行时改由 core 构建、注记交互修复 —— HFA 不使用注记，**不可达**；（5）`removeAlternativeFonts` 的字体 `src` 解析缓存 —— 本配置 `false`，**不可达**。
 - **1.13.0**：（1）懒加载在「文档不高于视口、滚动的是内层元素」时也会进入 `triggerLazyLoading()`（`findScrollableElement()` 查找 `overflow` 为 `auto` / `scroll` / `overlay`、尺寸不小于视口 1/3、且内容溢出的子孙元素）—— 此前直接跳过，这类应用式布局只存首屏、首屏以下的图片全丢；本配置 `loadDeferredContent = true`，**可达**。（2）`<use href="icon.svg">` 引用的整份 SVG 现在内联进页面并改为 `#id` 引用（此前写成浏览器不渲染的 data URI，图片丢失）；被引用片段不是 `<symbol>` 时包进 `<defs>`（此前在自身位置重复绘制）—— 本配置 `blockImages = false`，**可达**。（3）`removeUnusedStyles` 开启时，选择器清洗遇到空参数 `:is()` / `:where()` 不再报 `Cannot read properties of null` —— 本配置 `removeUnusedStyles = false`，**不可达**。
 - **1.14.0**：`removeUnusedStyles` 开启时，shadow root 内的样式表也按组件裁剪未匹配规则（同标签宿主共享的样式表按组件分别裁剪）—— 本配置关闭该裁剪，**不可达**。
 - **1.14.1**：保存选区时，祖先 shadow root 中承载选中内容的 `<slot>` 不再被清空（此前保存结果为空白页）—— HFA 默认整页保存，仅在手动「保存选区」时**可达**。
 - **1.14.3 ~ 1.18.1**：上游改动集中在多页归档（1.16.0 起）、打印样式（1.17.x）、选区保存与 ZIP 时间戳（1.18.x）。HFA 只做单页保存、`applyPrintStylesheets = false`、`buttonSaveSelection = false`、保留保存日期，以上新行为均不进入 HFA 路径；逐条 core 提交未在本轮展开。
+- **1.19.0**：（1）`removeHiddenElements` 开启时裁剪无人引用的内联 SVG sprite `<symbol>` —— 本配置 `false`，**不可达**；（2）Firefox 下大图 ZIP / 自解压 ZIP 保存时逐字节比较导致卡顿数秒的修复 —— 本配置走归档路径且资源全内联，**可达**（纯提速）；（3）被屏蔽视频位于链接内时的版面修复 —— 本配置 `blockVideos = false`，**不可达**。
+- **1.20.0**：保存选区的体积优化（选区外的内联 SVG、仅选区外使用的字体不再保存；选区前的隐藏块改用单个 `sf-unselected` 样式表）—— HFA 默认整页保存，**仅在手动「保存选区」时可达**。
+- **1.21.0**：新增 `{singlefile-name}` / `{singlefile-version}` / `{singlefile-url}` 模板变量 —— HFA 文件名模板已采用 `{singlefile-version}`，**可达**（见「三、发现与处置」12）。
+- **1.21.1**：（1）页面上本来就坏掉的图片（如 404）保留原位置、标记 `data-sf-broken`，不再被隐藏 —— **可达**（本配置保存全部图片，破图版面得以保留）；（2）XHTML 页面里带命名空间前缀的元素（`<svg:svg>` / `<m:math>` / `<html:div>`）按本地名保存，保存页可正常渲染 —— **可达**。
+- **1.21.2**：修 1.21.1 的回归 —— 再次保存已保存页面时，`removeHiddenElements` 关闭状态下无内容图片不再被误报为破图、不再显示破图图标 —— **可达**（再次保存存档页时）。
+- **1.22.0**：（1）页面上显示过、但抓取失败的图片用透明 SVG 占住原有尺寸，周围内容不再位移（带边框 / 背景的图片留下空框）—— **可达**；（2）`srcset` 中抓取失败的候选不再写成 `data:, 2x` 导致浏览器选中坏图，而是移除该候选 —— **可达**（本配置保留全部变体）；（3）服务器无响应体的图片不再写成空 data URI / 零字节文件，按「无内容图片」处理 —— **可达**。
+- **1.23.0**：（1）模板标点 / 转义更稳健，HFA 模板实测输出不变 —— 可达（防御性）；（2）`{options-json}` / `{options-text}` 过滤凭据 —— 本配置不使用，不可达；（3）URL 主机 / 查询 / 片段变量与 `%url-segment` 的修复 —— 模板未使用，不可达；（4）`%substring` / `%length` / `%replace` / `%if-equals` 等函数修复 —— 模板未使用，不可达；（5）`{page-title}` 等页面变量二次解码 HTML 字符引用 —— **可达**（标题含 `&amp;` 等实体时文件名更干净）；（6）图标字体面裁剪修复 —— `removeUnusedFonts = false`，不可达；（7）已保存视频 / 音频在 Firefox 下播放按钮偶发缺失的修复 —— 媒体文件抓取失败时**可达**。
+- **1.24.0**：公共后缀表更新与主机名变量修复、emoji 名称更新（Unicode 18.0）—— HFA 模板不使用主机名变量、`replaceEmojisInFilename = false`，**不可达**。
+- **1.24.1**：保存日期相关修复（`removeSavedDate` 下的日期残留、再次保存 / 批注编辑器日期、日期变量输入类型）—— HFA `removeSavedDate = false`、不做批注编辑器再保存，**不可达**（保留保存日期的正常路径不受影响）。
+- **1.24.2**：infobar 文案解析修复（消息含 `info: ` / `saved date: `、无日期且无消息时显示 `No info`）—— HFA `removeSavedDate = false`、`infobarTemplate = ""`，**不可达**。
